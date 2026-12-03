@@ -12,13 +12,17 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (data) {
   'use strict';
 
-  if (!data || !data.ROLES || !data.ROUNDS || !data.VERDICTS) {
+  if (!data || !data.ROLES || !data.ROUNDS || !data.VERDICTS ||
+      !data.CONCLUSIONS || !data.SUPPORT_LINKS || !data.MEMES) {
     throw new Error('GameData не загружен: проверьте порядок подключения скриптов');
   }
 
   var ROLES = data.ROLES;
   var ROUNDS = data.ROUNDS;
   var VERDICTS = data.VERDICTS;
+  var CONCLUSIONS = data.CONCLUSIONS;
+  var SUPPORT_LINKS = data.SUPPORT_LINKS;
+  var MEMES = data.MEMES;
 
   var KEYS = ['exp', 'adap', 'res'];
   var LABELS = {
@@ -190,6 +194,92 @@
   }
 
   /**
+   * Персональный вывод по роли, сильному навыку и зоне роста.
+   * Если все навыки равны, зона роста не выбирается (balanced: true).
+   * @param {object} state
+   * @returns {object}
+   */
+  function getConclusion(state) {
+    if (!state || typeof state !== 'object') {
+      throw new TypeError('Состояние игры не передано');
+    }
+    var role = getRole(state.roleId);
+    if (!role) {
+      throw new TypeError('Неизвестная роль: ' + String(state.roleId));
+    }
+
+    var results = getResults(state);
+    var strong = results[0];
+    var weak = results[0];
+
+    results.forEach(function (item) {
+      if (item.value > strong.value) {
+        strong = item;
+      }
+      if (item.value < weak.value) {
+        weak = item;
+      }
+    });
+
+    var balanced = results.every(function (item) {
+      return item.value === strong.value;
+    });
+
+    if (balanced) {
+      var low = strong.band === 'low';
+      return {
+        roleId: role.id,
+        roleName: role.name,
+        strong: strong,
+        weak: null,
+        balanced: true,
+        text: 'Как ' + role.name + ', вы держите ровный профиль: все три навыка на одном уровне. ' +
+          (low
+            ? 'Пока это база: выберите один навык и подтяните его до 5–6.'
+            : 'Это хорошая база, чтобы двигаться дальше без перекосов.'),
+        support: low,
+        links: low ? SUPPORT_LINKS.slice() : []
+      };
+    }
+
+    var roleConclusions = CONCLUSIONS[role.id];
+    if (!roleConclusions || !roleConclusions[weak.key]) {
+      throw new Error('Нет текста вывода для роли ' + role.id + ' и навыка ' + weak.key);
+    }
+
+    var support = weak.band === 'low';
+
+    return {
+      roleId: role.id,
+      roleName: role.name,
+      strong: strong,
+      weak: weak,
+      balanced: false,
+      text: roleConclusions[weak.key],
+      support: support,
+      links: support ? SUPPORT_LINKS.slice() : []
+    };
+  }
+
+  /**
+   * Корпоративная реплика, детерминированная по роли и итоговым статам.
+   * @param {object} state
+   * @returns {string}
+   */
+  function getMeme(state) {
+    if (!state || typeof state !== 'object') {
+      throw new TypeError('Состояние игры не передано');
+    }
+    var role = getRole(state.roleId);
+    if (!role) {
+      throw new TypeError('Неизвестная роль: ' + String(state.roleId));
+    }
+    var roleIndex = ROLES.indexOf(role);
+    var seed = clamp(state.exp) + clamp(state.adap) * 2 + clamp(state.res) * 3 + roleIndex;
+    return MEMES[seed % MEMES.length];
+  }
+
+  /**
    * Максимальное значение навыка, достижимое за все раунды.
    * @param {string} roleId
    * @param {string} key
@@ -225,6 +315,9 @@
     ROLES: ROLES,
     ROUNDS: ROUNDS,
     VERDICTS: VERDICTS,
+    CONCLUSIONS: CONCLUSIONS,
+    SUPPORT_LINKS: SUPPORT_LINKS,
+    MEMES: MEMES,
     KEYS: Object.freeze(KEYS.slice()),
     LABELS: Object.freeze(Object.assign({}, LABELS)),
     MIN_STAT: MIN_STAT,
@@ -235,6 +328,8 @@
     applyChoice: applyChoice,
     diffStates: diffStates,
     getResults: getResults,
+    getConclusion: getConclusion,
+    getMeme: getMeme,
     verdictOf: verdictOf,
     verdictBand: verdictBand,
     maxReachable: maxReachable

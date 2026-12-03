@@ -296,7 +296,11 @@
             if (delta !== 0 || raw !== 0) {
                 var text = FULL_LABELS[key].toLowerCase() + ' ' + signed(delta);
                 if (raw !== 0 && delta !== raw) {
-                    text += raw > 0 ? ' (максимум)' : ' (минимум)';
+                    if (delta === 0) {
+                        text += raw > 0 ? ' (уже на максимуме)' : ' (уже на минимуме)';
+                    } else {
+                        text += raw > 0 ? ' (максимум)' : ' (минимум)';
+                    }
                 }
                 parts.push(text);
             }
@@ -358,6 +362,93 @@
 
     /* Экран 4: итоги */
 
+    function renderOutcome(after) {
+        var container = byId('outcome-container');
+        container.textContent = '';
+
+        var outcome = logic.getConclusion(after);
+
+        var conclusion = document.createElement('section');
+        conclusion.className = 'outcome__block';
+
+        var conclusionTitle = document.createElement('h2');
+        conclusionTitle.className = 'outcome__title';
+        conclusionTitle.textContent = 'Ваш вывод';
+
+        var conclusionText = document.createElement('p');
+        conclusionText.className = 'outcome__text';
+        conclusionText.textContent = outcome.text;
+
+        var stats = document.createElement('p');
+        stats.className = 'outcome__stats';
+        if (outcome.weak) {
+            stats.textContent = 'Сильная сторона: ' + outcome.strong.label + ' ' +
+                outcome.strong.value + ' / ' + logic.MAX_STAT +
+                '. Зона роста: ' + outcome.weak.label + ' ' +
+                outcome.weak.value + ' / ' + logic.MAX_STAT + '.';
+        } else {
+            stats.textContent = 'Профиль ровный: ' + outcome.strong.label + ' ' +
+                outcome.strong.value + ' / ' + logic.MAX_STAT + ' по всем навыкам.';
+        }
+
+        conclusion.appendChild(conclusionTitle);
+        conclusion.appendChild(conclusionText);
+        conclusion.appendChild(stats);
+        container.appendChild(conclusion);
+
+        if (outcome.support && outcome.links.length) {
+            var support = document.createElement('section');
+            support.className = 'outcome__block outcome__block--support';
+
+            var supportTitle = document.createElement('h2');
+            supportTitle.className = 'outcome__title';
+            supportTitle.textContent = 'Что подтянуть';
+
+            var supportText = document.createElement('p');
+            supportText.className = 'outcome__text';
+            supportText.textContent = outcome.weak
+                ? 'Слабый навык — ' + outcome.weak.label.toLowerCase() + '. Начните с бесплатных материалов:'
+                : 'Пока все навыки на базовом уровне. Начните с бесплатных материалов:';
+
+            var link = document.createElement('a');
+            link.className = 'support__link';
+            link.href = outcome.links[0].url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = outcome.links[0].title;
+
+            var sr = document.createElement('span');
+            sr.className = 'sr-only';
+            sr.textContent = ' (откроется в новой вкладке)';
+            link.appendChild(sr);
+
+            var note = document.createElement('p');
+            note.className = 'outcome__note';
+            note.textContent = outcome.links[0].note + ' Не реклама.';
+
+            support.appendChild(supportTitle);
+            support.appendChild(supportText);
+            support.appendChild(link);
+            support.appendChild(note);
+            container.appendChild(support);
+        }
+
+        var meme = document.createElement('section');
+        meme.className = 'outcome__block outcome__block--meme';
+
+        var memeTitle = document.createElement('h2');
+        memeTitle.className = 'outcome__title';
+        memeTitle.textContent = 'Корпоративная мудрость';
+
+        var memeText = document.createElement('p');
+        memeText.className = 'outcome__text';
+        memeText.textContent = logic.getMeme(after);
+
+        meme.appendChild(memeTitle);
+        meme.appendChild(memeText);
+        container.appendChild(meme);
+    }
+
     function showResults(after) {
         revealing = false;
         stopAnimation();
@@ -367,6 +458,8 @@
 
         var role = logic.getRole(after.roleId);
         byId('end-desc').textContent = 'Роль: ' + role.name + '. Вы прошли все ' + logic.ROUNDS.length + ' раунда.';
+
+        renderOutcome(after);
 
         logic.getResults(after).forEach(function (result) {
             var block = document.createElement('div');

@@ -277,6 +277,45 @@ test('QA: CSP-совместимость — без inline-стилей', () => 
   assert.equal(/\.style\./.test(UI), false, 'UI пишет в element.style');
 });
 
+/* ---------- Контент версии 1.2 ---------- */
+
+test('QA: выводы и материалы покрывают все роли и навыки', () => {
+  logic.ROLES.forEach((role) => {
+    logic.KEYS.forEach((key) => {
+      const text = logic.CONCLUSIONS[role.id][key];
+      assert.equal(typeof text, 'string', `${role.id}/${key}: нет текста`);
+      assert.ok(text.trim().length > 20, `${role.id}/${key}: короткий текст`);
+      assert.ok(text.includes(role.name), `${role.id}/${key}: нет роли`);
+    });
+  });
+
+  assert.equal(logic.SUPPORT_LINKS.length, 1);
+  assert.equal(logic.SUPPORT_LINKS[0].url, 'https://netology.ru/navigation?price=free');
+  assert.ok(logic.MEMES.length >= 8);
+});
+
+test('QA: данные выводов, ссылок и мемов заморожены', () => {
+  assert.throws(() => {
+    logic.CONCLUSIONS.marketer.exp = 'x';
+  }, TypeError);
+  assert.throws(() => {
+    logic.SUPPORT_LINKS.push({ id: 'x' });
+  }, TypeError);
+  assert.throws(() => {
+    logic.MEMES.push('x');
+  }, TypeError);
+});
+
+test('QA: итоги содержат персональный вывод, ссылку и мем', () => {
+  assert.ok(/id="outcome-container"/.test(HTML), 'нет контейнера выводов');
+  assert.ok(/logic\.getConclusion\(/.test(UI), 'UI не вызывает getConclusion');
+  assert.ok(/logic\.getMeme\(/.test(UI), 'UI не вызывает getMeme');
+  assert.ok(/link\.target = '_blank'/.test(UI), 'ссылка не открывается в новой вкладке');
+  assert.ok(/link\.rel = 'noopener noreferrer'/.test(UI), 'у ссылки нет rel="noopener noreferrer"');
+  assert.ok(/link\.href = outcome\.links\[0\]\.url/.test(UI), 'ссылка не берёт URL из данных');
+  assert.ok(/outcome\.support/.test(UI), 'UI не проверяет порог поддержки');
+});
+
 /* ---------- Контраст ---------- */
 
 function luminance(hex) {
@@ -306,7 +345,10 @@ test('QA: контраст текста не ниже WCAG AA 4.5:1', () => {
     ['#ffffff', token('gray'), 'белый текст на серой карточке'],
     [token('muted'), '#ffffff', 'приглушённый текст на белом'],
     [token('accent-strong'), '#ffffff', 'текст ghost-кнопки на белом'],
-    [token('text'), '#ffffff', 'основной текст на белом']
+    [token('text'), '#ffffff', 'основной текст на белом'],
+    [token('accent-strong'), '#eef7f3', 'ссылка поддержки на светлом фоне'],
+    [token('muted'), '#eef7f3', 'примечание поддержки на светлом фоне'],
+    [token('text'), '#fff8e6', 'текст мема на светлом фоне']
   ];
 
   pairs.forEach(([fg, bg, label]) => {

@@ -455,22 +455,62 @@ h3:focus {
     font-size: 0.95rem;
 }
 
-.summary {
+.outcome {
+    display: grid;
+    gap: 14px;
     margin-top: 24px;
-    padding: 20px 22px;
-    background: var(--accent-strong);
-    color: #ffffff;
-    border-radius: 14px;
 }
 
-.summary__title {
+.outcome__block {
+    padding: 18px 20px;
+    background: #f7faf9;
+    border-left: 5px solid var(--accent);
+    border-radius: 12px;
+}
+
+.outcome__title {
     margin: 0 0 8px;
     font-size: 1.1rem;
 }
 
-.summary ul {
+.outcome__text {
+    margin: 0 0 10px;
+    color: var(--text);
+}
+
+.outcome__stats {
     margin: 0;
-    padding-left: 20px;
+    color: var(--muted);
+    font-size: 0.95rem;
+}
+
+.outcome__block--support {
+    background: #eef7f3;
+    border-left-color: #b5761f;
+}
+
+.outcome__block--meme {
+    background: #fff8e6;
+    border-left-color: #b5761f;
+}
+
+.support__link {
+    display: inline-block;
+    margin: 2px 0 8px;
+    color: var(--accent-strong);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.support__link:hover {
+    color: var(--accent-darker);
+}
+
+.outcome__note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.88rem;
 }
 
 /* Кнопки */
@@ -606,6 +646,10 @@ h3:focus {
 
     .round-progress__label {
         font-size: 0.82rem;
+    }
+
+    .outcome__block {
+        padding: 14px 16px;
     }
 
     .actions--split .btn {

@@ -237,3 +237,113 @@ test('maxReachable отвергает неизвестные аргументы'
   assert.throws(() => logic.maxReachable('nobody', 'exp'), TypeError);
   assert.throws(() => logic.maxReachable('copywriter', 'luck'), TypeError);
 });
+
+test('данные выводов покрывают все роли и все три слабых навыка', () => {
+  logic.ROLES.forEach((role) => {
+    const roleConclusions = logic.CONCLUSIONS[role.id];
+    assert.ok(roleConclusions, `${role.id}: нет выводов`);
+    logic.KEYS.forEach((key) => {
+      const text = roleConclusions[key];
+      assert.equal(typeof text, 'string', `${role.id}/${key}: не строка`);
+      assert.ok(text.trim().length > 20, `${role.id}/${key}: слишком короткий текст`);
+      assert.ok(text.includes(role.name), `${role.id}/${key}: нет названия роли`);
+      assert.equal(/undefined|NaN/.test(text), false, `${role.id}/${key}: мусор в тексте`);
+    });
+  });
+});
+
+test('ссылка на бесплатные материалы — каталог Нетологии', () => {
+  assert.equal(logic.SUPPORT_LINKS.length, 1);
+  const link = logic.SUPPORT_LINKS[0];
+  assert.equal(link.url, 'https://netology.ru/navigation?price=free');
+  assert.ok(link.url.startsWith('https://'), 'ссылка должна быть https');
+  assert.ok(link.title.trim().length > 0);
+  assert.ok(link.note.trim().length > 0);
+});
+
+test('мемы уникальны и непустые', () => {
+  assert.ok(logic.MEMES.length >= 8);
+  assert.equal(new Set(logic.MEMES).size, logic.MEMES.length, 'мемы повторяются');
+  logic.MEMES.forEach((meme) => {
+    assert.ok(meme.trim().length > 10, 'слишком короткий мем');
+  });
+});
+
+test('getConclusion выдаёт текст для каждой роли и каждого слабого навыка', () => {
+  logic.ROLES.forEach((role) => {
+    logic.KEYS.forEach((key) => {
+      const state = { roleId: role.id, exp: 8, adap: 8, res: 8, round: 3, finished: true };
+      state[key] = 2;
+
+      const outcome = logic.getConclusion(state);
+      assert.equal(outcome.roleId, role.id);
+      assert.equal(outcome.balanced, false, `${role.id}/${key}: ложный баланс`);
+      assert.equal(outcome.weak.key, key, `${role.id}/${key}: неверная зона роста`);
+      assert.equal(outcome.text, logic.CONCLUSIONS[role.id][key]);
+      assert.equal(outcome.support, true, `${role.id}/${key}: нет поддержки при слабом навыке`);
+      assert.equal(outcome.links.length, 1);
+      assert.equal(outcome.links[0].url, 'https://netology.ru/navigation?price=free');
+      assert.ok(outcome.strong.value >= 8);
+    });
+  });
+});
+
+test('getConclusion не показывает материалы при навыке 4 и выше', () => {
+  const outcome = logic.getConclusion({
+    roleId: 'marketer',
+    exp: 4,
+    adap: 8,
+    res: 8,
+    round: 3,
+    finished: true
+  });
+
+  assert.equal(outcome.weak.key, 'exp');
+  assert.equal(outcome.support, false);
+  assert.deepEqual(outcome.links, []);
+});
+
+test('getConclusion обрабатывает ровный профиль', () => {
+  const normal = logic.getConclusion({
+    roleId: 'designer',
+    exp: 5,
+    adap: 5,
+    res: 5,
+    round: 3,
+    finished: true
+  });
+
+  assert.equal(normal.balanced, true);
+  assert.equal(normal.weak, null);
+  assert.equal(normal.support, false);
+  assert.ok(normal.text.includes('Дизайнер'));
+  assert.deepEqual(normal.links, []);
+
+  const low = logic.getConclusion({
+    roleId: 'designer',
+    exp: 3,
+    adap: 3,
+    res: 3,
+    round: 3,
+    finished: true
+  });
+
+  assert.equal(low.balanced, true);
+  assert.equal(low.support, true);
+  assert.equal(low.links.length, 1);
+});
+
+test('getConclusion отвергает пустое состояние и неизвестную роль', () => {
+  assert.throws(() => logic.getConclusion(null), TypeError);
+  assert.throws(() => logic.getConclusion({ roleId: 'nobody', exp: 5, adap: 5, res: 5 }), TypeError);
+});
+
+test('getMeme детерминирован и возвращает мем из набора', () => {
+  const state = { roleId: 'analyst', exp: 7, adap: 5, res: 4, round: 3, finished: true };
+  const first = logic.getMeme(state);
+
+  assert.equal(logic.getMeme(state), first);
+  assert.ok(logic.MEMES.includes(first), 'мем не из набора');
+  assert.throws(() => logic.getMeme(null), TypeError);
+  assert.throws(() => logic.getMeme({ roleId: 'nobody', exp: 1, adap: 1, res: 1 }), TypeError);
+});
